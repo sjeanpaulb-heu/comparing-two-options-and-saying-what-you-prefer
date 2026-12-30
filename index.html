@@ -321,9 +321,10 @@ document.addEventListener('click',function(e){
 </script>
 
 <script>
-/* AI check for open-answer boxes that carry a Modèle — judges the text already in the box. */
+/* AI check for written-answer boxes — judges the text already in the box. */
 (function () {
   var ENDPOINT = "https://cahier-ai-check.s-jeanpaul-b.workers.dev/check";
+  var SKIP = ["s1-c14-n"]; /* private notes only */
   function txt(el){return el?(el.textContent||"").replace(/\s+/g," ").trim():"";}
   function model(item){
     var d=item.querySelectorAll("details.frd");
@@ -331,7 +332,7 @@ document.addEventListener('click',function(e){
       var s=d[i].querySelector("summary");
       if(s&&/Mod[eè]le/i.test(s.textContent||"")){
         var c=d[i].querySelector("div");
-        return c?c.innerText||txt(c):"";
+        return c?(c.innerText||txt(c)):"";
       }
     }
     return "";
@@ -340,12 +341,10 @@ document.addEventListener('click',function(e){
     var l=item.querySelector("label.ql");
     return l?txt(l):"";
   }
-  function addBox(item){
+  function addBox(item,ta){
     if(item.querySelector(".ai-open")) return;
-    var ta=item.querySelector("textarea[data-k]");
-    if(!ta) return;
     var m=model(item);
-    if(!m) return;
+    var heard=/entendue|heard/i.test(question(item));
     var wrap=document.createElement("div");
     wrap.className="row ai-open";
     wrap.style.marginTop="0.4rem";
@@ -354,7 +353,9 @@ document.addEventListener('click',function(e){
     wrap.appendChild(btn);
     var hint=document.createElement("span");
     hint.className="note"; hint.style.marginLeft=".5rem";
-    hint.textContent="L'IA juge la phrase que vous avez écrite. / The AI judges the sentence you wrote.";
+    hint.textContent=heard
+      ? "L'IA vérifie l'anglais de la phrase que vous avez écrite. / The AI checks the English of the sentence you wrote."
+      : "L'IA juge la phrase que vous avez écrite. / The AI judges the sentence you wrote.";
     wrap.appendChild(hint);
     var fb=document.createElement("div");
     fb.className="fb"; fb.setAttribute("aria-live","polite");
@@ -380,7 +381,8 @@ document.addEventListener('click',function(e){
   function init(){
     var areas=document.querySelectorAll("textarea[data-k]");
     Array.prototype.forEach.call(areas,function(ta){
-      var item=ta.closest(".item"); if(item) addBox(item);
+      if(SKIP.indexOf(ta.getAttribute("data-k"))>-1) return;
+      var item=ta.closest(".item"); if(item) addBox(item,ta);
     });
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
