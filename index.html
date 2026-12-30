@@ -319,4 +319,72 @@ document.addEventListener('click',function(e){
 })();
 
 </script>
+
+<script>
+/* AI check for open-answer boxes that carry a Modèle — judges the text already in the box. */
+(function () {
+  var ENDPOINT = "https://cahier-ai-check.s-jeanpaul-b.workers.dev/check";
+  function txt(el){return el?(el.textContent||"").replace(/\s+/g," ").trim():"";}
+  function model(item){
+    var d=item.querySelectorAll("details.frd");
+    for(var i=0;i<d.length;i++){
+      var s=d[i].querySelector("summary");
+      if(s&&/Mod[eè]le/i.test(s.textContent||"")){
+        var c=d[i].querySelector("div");
+        return c?c.innerText||txt(c):"";
+      }
+    }
+    return "";
+  }
+  function question(item){
+    var l=item.querySelector("label.ql");
+    return l?txt(l):"";
+  }
+  function addBox(item){
+    if(item.querySelector(".ai-open")) return;
+    var ta=item.querySelector("textarea[data-k]");
+    if(!ta) return;
+    var m=model(item);
+    if(!m) return;
+    var wrap=document.createElement("div");
+    wrap.className="row ai-open";
+    wrap.style.marginTop="0.4rem";
+    var btn=document.createElement("button");
+    btn.type="button"; btn.className="b acc"; btn.textContent="Demander à l'IA";
+    wrap.appendChild(btn);
+    var hint=document.createElement("span");
+    hint.className="note"; hint.style.marginLeft=".5rem";
+    hint.textContent="L'IA juge la phrase que vous avez écrite. / The AI judges the sentence you wrote.";
+    wrap.appendChild(hint);
+    var fb=document.createElement("div");
+    fb.className="fb"; fb.setAttribute("aria-live","polite");
+    item.appendChild(wrap); item.appendChild(fb);
+    var busy=false;
+    function run(){
+      var attempt=(ta.value||"").trim();
+      if(!attempt){fb.className="fb no";fb.textContent="Écrivez votre réponse d'abord.";return;}
+      if(busy)return;
+      busy=true; btn.disabled=true; fb.className="fb"; fb.textContent="Vérification…";
+      fetch(ENDPOINT,{method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({item:question(item),expected:m,attempt:attempt})})
+      .then(function(r){return r.json();}).then(function(d){
+        if(d.verdict==="correct") fb.textContent="✔ Correct. "+(d.why||"");
+        else if(d.verdict==="almost") fb.textContent="Presque. "+(d.why||"")+(d.fixed?" → "+d.fixed:"");
+        else if(d.verdict==="incorrect") fb.textContent="✘ Pas encore : "+(d.why||"")+(d.fixed?" → "+d.fixed:"");
+        else fb.textContent="⏳ "+(d.why||"à vérifier avec Stephen");
+      }).catch(function(){fb.textContent="⏳ Vérification indisponible, à vérifier avec Stephen.";})
+      .then(function(){busy=false;btn.disabled=false;});
+    }
+    btn.addEventListener("click",run);
+  }
+  function init(){
+    var areas=document.querySelectorAll("textarea[data-k]");
+    Array.prototype.forEach.call(areas,function(ta){
+      var item=ta.closest(".item"); if(item) addBox(item);
+    });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init);
+  else init();
+})();
+</script>
 </body></html>
