@@ -366,8 +366,9 @@ document.addEventListener('click',function(e){
       if(!attempt){fb.className="fb no";fb.textContent="Écrivez votre réponse d'abord.";return;}
       if(busy)return;
       busy=true; btn.disabled=true; fb.className="fb"; fb.textContent="Vérification…";
+      var ref=m||"Aucun modèle pour cet exercice : juge seulement l’anglais de la phrase de l’élève.";
       fetch(ENDPOINT,{method:"POST",headers:{"content-type":"application/json"},
-        body:JSON.stringify({item:question(item),expected:m,attempt:attempt})})
+        body:JSON.stringify({item:question(item),expected:ref,attempt:attempt})})
       .then(function(r){return r.json();}).then(function(d){
         if(d.verdict==="correct") fb.textContent="✔ Correct. "+(d.why||"");
         else if(d.verdict==="almost") fb.textContent="Presque. "+(d.why||"")+(d.fixed?" → "+d.fixed:"");
